@@ -11,6 +11,9 @@
   const settings = { well: { ...defaultSettings.well }, barrier: { ...defaultSettings.barrier } };
   const potentialCanvas = byId("potential");
   const responseCanvas = byId("response");
+  const profileDialog = byId("profile-dialog");
+  const profileMessage = byId("profile-message");
+  let profilePending = false;
   let mode = "well";
   let result;
   let timer;
@@ -20,6 +23,7 @@
   const line = (points, color = colors[0]) => ({ points, color });
   const runner = Charts.scheduler(receive, message => {
     status(result ? message + " Показан предыдущий результат." : message, true);
+    if (profilePending && profileDialog.open) profileMessage.textContent = message;
   });
 
   function status(message, error = false) {
@@ -56,7 +60,7 @@
     byId("expression-field").hidden = shape !== "formula";
     byId("table-field").hidden = shape !== "table";
     byId("height-field").hidden = shape === "table" || shape === "formula";
-    byId("apply").hidden = shape !== "table" && shape !== "formula";
+    byId("edit-profile").hidden = shape !== "table" && shape !== "formula";
   }
 
   function renderValues() {
@@ -90,6 +94,8 @@
   }
 
   function receive(response) {
+    if (profilePending && profileDialog.open) profileDialog.close();
+    profilePending = false;
     result = response;
     previousEnergy = 0;
     if (response.mode === "well") {
@@ -103,7 +109,7 @@
       select.disabled = !states.length;
       select.value = states.length ? data.selected : "";
       byId("well-summary").textContent = states.length
-        ? "Найдено уровней: " + states.length + ". Выберите уровень в списке «Состояние»."
+        ? "Связанных состояний: " + states.length
         : "Связанных состояний с E < 0 не найдено.";
       const grid = "Готово · отрезков сетки: " + response.intervals + ".";
       status(response.gridLimited
@@ -236,12 +242,20 @@
     if (current().shape === "table") seedTable();
     renderShape();
     requestSolve();
+    if (!byId("edit-profile").hidden) byId("edit-profile").click();
   });
-  byId("controls").addEventListener("submit", event => {
+  byId("controls").addEventListener("submit", event => event.preventDefault());
+  byId("profile-form").addEventListener("submit", event => {
     event.preventDefault();
     current().formula = byId("formula").value;
     current().table = byId("profile-table").value;
+    profilePending = true;
+    profileMessage.textContent = "";
     requestSolve();
+  });
+  profileDialog.addEventListener("close", () => {
+    profilePending = false;
+    profileMessage.textContent = "";
   });
   byId("state").addEventListener("change", event => {
     current().selected = Number(event.target.value);
