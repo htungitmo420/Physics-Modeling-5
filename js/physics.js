@@ -145,222 +145,204 @@
           const x = width * (i / 320);
           return [x, sample(x)];
         });
-    return { sample, plot, points };
+    return { sample, plot, points, knots: shape === "triangle" ? [0, width / 2, width] : [0, width] };
   }
 
-  function tableGridSize(points, width) {
-    let shortest = Infinity;
-    for (let i = 1; i < points.length; i++) {
-      const [x0, u0] = points[i - 1];
-      const [x1, u1] = points[i];
-      if (u0 !== u1) shortest = Math.min(shortest, x1 - x0);
+  // Every table knot is an integration boundary, even for sub-grid features.
+  function integrationMesh(profile, width, intervals) {
+    if (!Number.isInteger(intervals) || intervals < 16 || intervals > 32768) {
+      throw new Error("Число шагов должно быть целым от 16 до 32768.");
     }
-    const required = Math.ceil(4 * width / shortest);
-    let intervals = 512;
-    while (intervals < required && intervals < 8192) intervals *= 2;
-    return { intervals, required };
-  }
-
-  function averageTablePotential(points, intervals, width) {
-    // Integrate the linear profile over each node's cell, including partial
-    // cells at the ends. A feature between nodes still contributes to H.
-    const dx = width / intervals;
-    const potential = new Float64Array(intervals + 1);
-    let segment = 1;
-    let x = 0;
-    for (let i = 0; i <= intervals; i++) {
-      const right = i === intervals ? width : (i + 0.5) * dx;
-      let integral = 0;
-      while (x < right) {
-        const [x0, u0] = points[segment - 1];
-        const [x1, u1] = points[segment];
-        const end = Math.min(right, x1);
-        const mid = x + (end - x) / 2;
-        const average = u0 + (u1 - u0) * ((mid - x0) / (x1 - x0));
-        integral += (end - x) * average;
-        x = end;
-        if (x === x1 && segment < points.length - 1) segment++;
+    const knots = profile.points?.map(([x]) => x) || profile.knots;
+    const segments = [];
+    for (let i = 1; i < knots.length; i++) {
+      const start = knots[i - 1];
+      const length = knots[i] - start;
+      const count = Math.max(profile.points ? 4 : 1, Math.ceil(intervals * length / width));
+      for (let j = 0; j < count; j++) {
+        const x = start + length * j / count;
+        const end = start + length * (j + 1) / count;
+        segments.push({ x, dx: end - x, u0: profile.sample(x),
+          um: profile.sample((x + end) / 2), u1: profile.sample(end) });
       }
-      potential[i] = integral / dx;
     }
-    return potential;
+    return segments;
   }
 
-  function tridiagonalSolve(diagonal, off, input) {
-    const rhs = Float64Array.from(input);
-    const pivots = Float64Array.from(diagonal);
-    const floor = Math.abs(off) * 8 * Number.EPSILON;
-    function guard(i) {
-      if (Math.abs(pivots[i]) < floor) pivots[i] = pivots[i] < 0 ? -floor : floor;
+  // Classical RK4 applied to y' = z, z' = (U-E)y/A.
+  function rk4(y, z, h, q0, qm, q1) {
+    const k1y = z;
+    const k1z = q0 * y;
+    const k2y = z + h * k1z / 2;
+    const k2z = qm * (y + h * k1y / 2);
+    const k3y = z + h * k2z / 2;
+    const k3z = qm * (y + h * k2y / 2);
+    const k4y = z + h * k3z;
+    const k4z = q1 * (y + h * k3y);
+    return [y + h * (k1y + 2 * k2y + 2 * k3y + k4y) / 6,
+      z + h * (k1z + 2 * k2z + 2 * k3z + k4z) / 6];
+  }
+
+  function shoot(segments, kinetic, energy, fromRight = false, keep = false) {
+    const kappa = Math.sqrt(-energy / kinetic);
+    let y = 1;
+    let z = fromRight ? -kappa : kappa;
+    let logScale = 0;
+    let nodes = 0;
+    const records = keep ? new Array(segments.length + 1) : undefined;
+    // A positive rescaling preserves both the boundary condition and zeros.
+    const initialNorm = Math.hypot(y, z);
+    y /= initialNorm;
+    z /= initialNorm;
+    const first = fromRight ? segments.length : 0;
+    if (keep) records[first] = { y, z, logScale };
+    for (let j = 0; j < segments.length; j++) {
+      const i = fromRight ? segments.length - 1 - j : j;
+      const { dx, u0, um, u1 } = segments[i];
+      const before = y;
+      [y, z] = rk4(y, z, fromRight ? -dx : dx,
+        ((fromRight ? u1 : u0) - energy) / kinetic,
+        (um - energy) / kinetic, ((fromRight ? u0 : u1) - energy) / kinetic);
+      if ((before > 0) !== (y > 0)) nodes++;
+      const norm = Math.hypot(y, z);
+      y /= norm;
+      z /= norm;
+      logScale += Math.log(norm);
+      if (keep) records[fromRight ? i : i + 1] = { y, z, logScale };
     }
-    for (let i = 1; i < rhs.length; i++) {
-      guard(i - 1);
-      const factor = off / pivots[i - 1];
-      pivots[i] -= factor * off;
-      rhs[i] -= factor * rhs[i - 1];
-    }
-    guard(rhs.length - 1);
-    rhs[rhs.length - 1] /= pivots[rhs.length - 1];
-    for (let i = rhs.length - 2; i >= 0; i--) {
-      rhs[i] = (rhs[i] - off * rhs[i + 1]) / pivots[i];
-    }
-    return rhs;
+    const angle = Math.atan2(Math.abs(y), (y < 0 ? -1 : 1) * z);
+    const rightAngle = Math.atan2(1, -kappa);
+    const count = Math.max(0, Math.floor(nodes + (angle - rightAngle) / Math.PI) + 1);
+    return { count, records };
   }
 
   function solveWell(config, requestedIntervals) {
     const { width, mass } = config;
     const profile = makeProfile(config);
-    const grid = profile.points ? tableGridSize(profile.points, width) : { intervals: 512, required: 0 };
-    const intervals = requestedIntervals ?? grid.intervals;
-    const dx = width / intervals;
-    const kinetic = ELECTRON_KINETIC / (mass * dx ** 2);
-    const potential = profile.points
-      ? averageTablePotential(profile.points, intervals, width)
-      : Float64Array.from({ length: intervals + 1 }, (_, i) => {
-          const weight = i === 0 || i === intervals ? 0.5 : 1;
-          return weight * profile.sample(width * (i / intervals));
-        });
-    const diagonal = potential.map(value => 2 * kinetic + value);
-    const kineticSquared = kinetic ** 2;
-
-    // Eliminate the two semi-infinite, zero-potential lattice tails exactly.
-    function decay(energy) {
-      return 2 * Math.asinh(Math.sqrt(-energy / (4 * kinetic)));
-    }
-    function count(energy) {
-      const edge = kinetic * Math.exp(-decay(energy));
-      let pivot = 0;
-      let total = 0;
-      for (let i = 0; i <= intervals; i++) {
-        const tail = i === 0 || i === intervals ? edge : 0;
-        pivot = diagonal[i] - energy - tail - (i ? kineticSquared / pivot : 0);
-        if (Math.abs(pivot) < kinetic * Number.EPSILON) pivot = -kinetic * Number.EPSILON;
-        if (pivot < 0) total++;
-      }
-      return total;
-    }
-    const lower = Math.min(0, ...potential);
-    const upper = -Math.max(1e-11, 2 * kinetic * Number.EPSILON);
-    const total = lower < upper ? count(upper) : 0;
+    const kinetic = ELECTRON_KINETIC / mass;
+    const depth = Math.max(0, ...profile.plot.map(([, u]) => -u));
+    const required = Math.max(512, Math.ceil(12 * width * Math.sqrt(2 * depth / kinetic)));
+    const intervals = requestedIntervals ?? Math.min(32768, required);
+    const segments = integrationMesh(profile, width, intervals);
+    const minimum = segments.reduce((value, { u0, um, u1 }) => Math.min(value, u0, um, u1), 0);
+    const upper = -1e-12;
+    const total = minimum < upper ? shoot(segments, kinetic, upper).count : 0;
     const states = [];
-    const plotStep = Math.max(1, Math.ceil(intervals / 512));
+    const xs = [0, ...segments.map(({ x, dx }) => x + dx)];
+    // Join near the deepest point to avoid matching exponentially small tails.
+    let join = 0;
+    let joinPotential = Infinity;
+    for (let i = 0; i < xs.length; i++) {
+      const value = profile.sample(xs[i]);
+      if (value < joinPotential || (value === joinPotential &&
+          Math.abs(xs[i] - width / 2) < Math.abs(xs[join] - width / 2))) {
+        joinPotential = value;
+        join = i;
+      }
+    }
     for (let state = 0; state < total; state++) {
-      let left = lower;
+      let left = minimum;
       let right = upper;
       for (let step = 0; step < 52; step++) {
         const middle = (left + right) / 2;
-        if (count(middle) <= state) left = middle;
+        if (shoot(segments, kinetic, middle).count <= state) left = middle;
         else right = middle;
       }
       const energy = (left + right) / 2;
-      const exponent = decay(energy);
-      const edge = kinetic * Math.exp(-exponent);
-      const shifted = diagonal.map(value => value - energy);
-      shifted[0] -= edge;
-      shifted[intervals] -= edge;
-      let wave = Float64Array.from(shifted, (_, i) => Math.sin((state + 1.37) * (i + 0.5) / intervals * Math.PI));
-      for (let step = 0; step < 4; step++) {
-        wave = tridiagonalSolve(shifted, -kinetic, wave);
-        const scale = wave.reduce((max, value) => Math.max(max, Math.abs(value)), 0);
-        wave = wave.map(value => value / scale);
+      const forward = shoot(segments, kinetic, energy, false, true).records;
+      const backward = shoot(segments, kinetic, energy, true, true).records;
+      const alignment = forward[join].y * backward[join].y + forward[join].z * backward[join].z;
+      const sign = alignment < 0 ? -1 : 1;
+      let wave = xs.map((_, i) => {
+        const records = i <= join ? forward : backward;
+        const direction = i <= join ? 1 : sign;
+        return direction * records[i].y * Math.exp(records[i].logScale - records[join].logScale);
+      });
+      const kappa = Math.sqrt(-energy / kinetic);
+      let integral = (wave[0] ** 2 + wave.at(-1) ** 2) / (2 * kappa);
+      for (let i = 0; i < segments.length; i++) {
+        integral += segments[i].dx * (wave[i] ** 2 + wave[i + 1] ** 2) / 2;
       }
-      const tailWeight = 1 / Math.expm1(2 * exponent);
-      const exterior = tailWeight * (wave[0] ** 2 + wave[intervals] ** 2);
-      const norm = Math.sqrt(dx * (wave.reduce((sum, value) => sum + value ** 2, 0) + exterior));
-      const sign = wave[0] < 0 ? -1 : 1;
-      wave = wave.map(value => sign * value / norm);
-      const tail = Math.min(4.5 * dx / exponent, 10 * width);
+      const norm = Math.sqrt(integral);
+      const orientation = wave[0] < 0 ? -1 : 1;
+      wave = wave.map(value => orientation * value / norm);
+      const tail = Math.min(4.5 / kappa, 10 * width);
       const curve = [];
       for (let i = 80; i > 0; i--) {
         const x = -tail * i / 80;
-        curve.push([x, wave[0] * Math.exp(x * exponent / dx)]);
+        curve.push([x, wave[0] * Math.exp(kappa * x)]);
       }
-      for (let i = 0; i < intervals; i += plotStep) curve.push([i * dx, wave[i]]);
-      curve.push([width, wave[intervals]]);
+      const stride = Math.max(1, Math.ceil(segments.length / 1024));
+      for (let i = 0; i < segments.length; i += stride) curve.push([xs[i], wave[i]]);
+      curve.push([width, wave.at(-1)]);
       for (let i = 1; i <= 80; i++) {
         const x = tail * i / 80;
-        curve.push([width + x, wave[intervals] * Math.exp(-x * exponent / dx)]);
+        curve.push([width + x, wave.at(-1) * Math.exp(-kappa * x)]);
       }
-      states.push({ energy, curve });
+      states.push({ energy, curve, matchingError: Math.abs(
+        forward[join].y * backward[join].z - forward[join].z * backward[join].y) });
     }
-    return { mode: "well", width, profile: profile.plot, states, intervals, gridLimited: grid.required > intervals };
+    return { mode: "well", method: "shooting-rk4", width, profile: profile.plot, states,
+      intervals: segments.length, gridLimited: required > intervals };
   }
 
-  function prepareBarrier(config, intervals = 280) {
-    const { width, shape } = config;
+  function prepareBarrier(config, intervals = 512) {
     const profile = makeProfile(config);
-    const knots = profile.points?.map(([x]) => x) || [0, width];
-    const segments = [];
-    for (let i = 1; i < knots.length; i++) {
-      const length = knots[i] - knots[i - 1];
-      const count = shape === "rectangle" ? 1 : Math.max(1, Math.ceil(intervals * length / width));
-      const dx = length / count;
-      for (let j = 0; j < count; j++) {
-        segments.push({ dx, value: profile.sample(knots[i - 1] + (j + 0.5) * dx) });
-      }
-    }
-    return { segments, profile: profile.plot };
+    return { segments: integrationMesh(profile, config.width, intervals), profile: profile.plot };
   }
 
   function transmission(segments, mass, energy) {
+    if (!(energy > 0 && mass > 0) || ![energy, mass].every(Number.isFinite)) {
+      throw new Error("Энергия и масса должны быть положительными конечными числами.");
+    }
     const kinetic = ELECTRON_KINETIC / mass;
     const k = Math.sqrt(energy / kinetic);
-    let reflectedReal = 0;
-    let reflectedImaginary = 0;
-    let logT = 0;
+    // Unit outgoing wave at the right boundary. Integrate both complex parts
+    // backwards, retaining the removed amplitude in logarithmic form.
+    let yr = 1, yi = 0, zr = 0, zi = k, logScale = 0;
     for (let i = segments.length - 1; i >= 0; i--) {
-      const { dx, value } = segments[i];
-      const qSquared = (energy - value) / kinetic;
-      const z = Math.sqrt(Math.abs(qSquared)) * dx;
-      let cosine;
-      let sineOverQ;
-      let attenuation = 0;
-      if (qSquared < 0) {
-        attenuation = z;
-        cosine = (1 + Math.exp(-2 * z)) / 2;
-        sineOverQ = z ? -Math.expm1(-2 * z) * dx / (2 * z) : dx;
-      } else {
-        cosine = Math.cos(z);
-        sineOverQ = z ? Math.sin(z) * dx / z : dx;
+      const { dx, u0, um, u1 } = segments[i];
+      const maximumQ = Math.max(Math.abs(u0 - energy), Math.abs(um - energy), Math.abs(u1 - energy)) / kinetic;
+      const steps = Math.max(1, Math.ceil(dx * Math.sqrt(maximumQ) / 0.04));
+      const h = -dx / steps;
+      // Quadratic interpolation supplies U at RK stages when an energetic or
+      // heavy particle needs smaller steps than the prepared plotting mesh.
+      const u = t => u0 + (4 * um - 3 * u0 - u1) * t + 2 * (u0 - 2 * um + u1) * t * t;
+      for (let j = 0; j < steps; j++) {
+        const q0 = (u(1 - j / steps) - energy) / kinetic;
+        const qm = (u(1 - (j + 0.5) / steps) - energy) / kinetic;
+        const q1 = (u(1 - (j + 1) / steps) - energy) / kinetic;
+        [yr, zr] = rk4(yr, zr, h, q0, qm, q1);
+        [yi, zi] = rk4(yi, zi, h, q0, qm, q1);
+        const norm = Math.hypot(yr, yi, zr, zi);
+        yr /= norm; yi /= norm; zr /= norm; zi /= norm;
+        logScale += Math.log(norm);
       }
-      const denReal = 2 * cosine;
-      const denImaginary = -(qSquared / k + k) * sineOverQ;
-      const denNorm = denReal ** 2 + denImaginary ** 2;
-      const reflectionNumerator = -(value / (kinetic * k)) * sineOverQ;
-      const rReal = reflectionNumerator * denImaginary / denNorm;
-      const rImaginary = reflectionNumerator * denReal / denNorm;
-      const tScale = 2 * Math.exp(-attenuation) / denNorm;
-      const tReal = tScale * denReal;
-      const tImaginary = -tScale * denImaginary;
-      const jointReal = 1 - rReal * reflectedReal + rImaginary * reflectedImaginary;
-      const jointImaginary = -rReal * reflectedImaginary - rImaginary * reflectedReal;
-      const jointNorm = jointReal ** 2 + jointImaginary ** 2;
-      const ratioReal = (reflectedReal * jointReal + reflectedImaginary * jointImaginary) / jointNorm;
-      const ratioImaginary = (reflectedImaginary * jointReal - reflectedReal * jointImaginary) / jointNorm;
-      const tSquaredReal = tReal ** 2 - tImaginary ** 2;
-      const tSquaredImaginary = 2 * tReal * tImaginary;
-      reflectedReal = rReal + tSquaredReal * ratioReal - tSquaredImaginary * ratioImaginary;
-      reflectedImaginary = rImaginary + tSquaredReal * ratioImaginary + tSquaredImaginary * ratioReal;
-      logT += Math.log(4 / denNorm) - 2 * attenuation - Math.log(jointNorm);
     }
+    const incoming = Math.hypot(yr + zi / k, yi - zr / k) / 2;
+    const reflected = Math.hypot(yr - zi / k, yi + zr / k) / 2;
+    const logT = -2 * (logScale + Math.log(incoming));
     const rawT = Math.exp(logT);
-    const rawR = reflectedReal ** 2 + reflectedImaginary ** 2;
-    return {
-      T: Math.min(1, rawT), R: Math.min(1, rawR), logT: Math.min(0, logT),
-      fluxError: Math.abs(rawR + rawT - 1),
-    };
+    const rawR = (reflected / incoming) ** 2;
+    return { T: Math.min(1, rawT), R: Math.min(1, rawR), logT: Math.min(0, logT),
+      fluxError: Math.abs(rawR + rawT - 1) };
   }
 
   function solve(config) {
     if (config.mode === "well") return solveWell(config);
+    if (config.mode !== "barrier") throw new Error("Неизвестный режим расчёта.");
     const { segments, profile } = prepareBarrier(config);
     const peak = Math.max(...profile.map(([, value]) => value));
     const maximum = Math.max(config.energyMax, Math.ceil(1.35 * peak));
+    if (!(config.energyMin > 0 && maximum > config.energyMin) || !Number.isFinite(maximum)) {
+      throw new Error("Требуется 0 < E_min < E_max.");
+    }
     const sweep = Array.from({ length: 321 }, (_, i) => {
       const energy = config.energyMin + (maximum - config.energyMin) * i / 320;
       return [energy, transmission(segments, config.mass, energy)];
     });
-    return { mode: "barrier", width: config.width, mass: config.mass, profile, segments, sweep };
+    return { mode: "barrier", method: "rk4-scattering", width: config.width,
+      mass: config.mass, profile, segments, sweep };
   }
 
   globalThis.Simulation = { solve, solveWell, prepareBarrier, transmission };

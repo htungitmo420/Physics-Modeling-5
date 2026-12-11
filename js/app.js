@@ -111,13 +111,13 @@
       byId("well-summary").textContent = states.length
         ? "Связанных состояний: " + states.length
         : "Связанных состояний с E < 0 не найдено.";
-      const grid = "Готово · отрезков сетки: " + response.intervals + ".";
+      const grid = "Готово · метод стрельбы, РК4 · шагов: " + response.intervals + ".";
       status(response.gridLimited
         ? grid + " Достигнут предел сетки. Для самых узких участков точность ограничена."
         : grid + " Вне ямы U = 0.");
     } else {
       renderValues();
-      status("Готово · потенциал вне барьера равен нулю.");
+      status("Готово · интегрирование РК4 · потенциал вне барьера равен нулю.");
     }
     redraw();
   }

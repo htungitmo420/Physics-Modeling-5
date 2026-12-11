@@ -1,0 +1,5 @@
+{
+  "name": "physics-modeling-5",
+  "private": true,
+  "scripts": { "test": "node --test tests/*.test.cjs" }
+}

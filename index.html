@@ -135,93 +135,20 @@
       </div>
       <div class="report-scroll" role="region" aria-label="Текст отчёта" tabindex="0" autofocus>
         <article class="report-paper">
-          <!-- Generated from REPORT.md -->
           <h2>Связанные состояния и туннелирование</h2>
-          <h3>Задача и модель</h3>
-          <p>Мы ищем энергии связанных состояний в яме и считаем, с какой вероятностью частица проходит через барьер. Потенциал задаём формулой или таблицей, а между точками проводим прямые. Вне заданного участка <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>U</mi><mo>&#x0003D;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">U=0</annotation></semantics></math>.</p>
-          <div class="math-block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mo>&#x02212;</mo><mi>A</mi><msup><mi>&#x003C8;</mi><mi>&#x02033;</mi></msup><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002B;</mo><mi>U</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mi>&#x003C8;</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>E</mi><mi>&#x003C8;</mi><mo stretchy="false">&#x00028;</mo><mi>x</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002C;</mo><mspace width="2em" /><mi>A</mi><mo>&#x0003D;</mo><mfrac><mrow><msup><mi>&#x0210F;</mi><mn>2</mn></msup></mrow><mrow><mn>2</mn><mi>m</mi></mrow></mfrac><mo>&#x0002E;</mo></mrow><annotation encoding="application/x-tex">-A\psi&#x27;&#x27;(x)+U(x)\psi(x)=E\psi(x),\qquad A=\frac{\hbar^2}{2m}.</annotation></semantics></math></div>
-          <p>Для ямы ищем уровни <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>E</mi><mo>&#x0003C;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">E&lt;0</annotation></semantics></math> с затухающими хвостами. Для барьера задаём энергию <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>E</mi><mo>&#x0003E;</mo><mn>0</mn></mrow><annotation encoding="application/x-tex">E&gt;0</annotation></semantics></math> и массу <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>m</mi></mrow><annotation encoding="application/x-tex">m</annotation></semantics></math>. Волна падает слева, а справа остаётся только прошедшая волна. С обеих сторон волновое число одинаково, поэтому <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>R</mi><mo>&#x0003D;</mo><mo>&#x0007C;</mo><mi>r</mi><msup><mo>&#x0007C;</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">R=\lvert r\rvert^2</annotation></semantics></math> и <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>T</mi><mo>&#x0003D;</mo><mo>&#x0007C;</mo><mi>t</mi><msup><mo>&#x0007C;</mo><mn>2</mn></msup></mrow><annotation encoding="application/x-tex">T=\lvert t\rvert^2</annotation></semantics></math>.</p>
-          <h3>Как мы считаем</h3>
-          <p><strong>Яма.</strong> Заменяем <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><msup><mi>&#x003C8;</mi><mi>&#x02033;</mi></msup></mrow><annotation encoding="application/x-tex">\psi&#x27;&#x27;</annotation></semantics></math> центральной разностью на 512 отрезках. Для таблицы усредняем <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>U</mi></mrow><annotation encoding="application/x-tex">U</annotation></semantics></math> по ячейкам и при необходимости сгущаем сетку до 8192 отрезков. Хвосты учитываем через множитель <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>&#x003C1;</mi></mrow><annotation encoding="application/x-tex">\rho</annotation></semantics></math> между соседними узлами вне ямы.</p>
-          <div class="math-block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>s</mi><mo>&#x0003D;</mo><mfrac><mrow><mi>A</mi></mrow><mrow><mo stretchy="false">&#x00028;</mo><mi>&#x00394;</mi><mi>x</mi><msup><mo stretchy="false">&#x00029;</mo><mn>2</mn></msup></mrow></mfrac><mo>&#x0002C;</mo><mspace width="2em" /><mi>&#x003C1;</mi><mo>&#x0003D;</mo><mi>exp</mi><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><mo>&#x02212;</mo><mn>2</mn><mo>arsinh</mo><msqrt><mrow><mfrac><mrow><mo>&#x02212;</mo><mi>E</mi></mrow><mrow><mn>4</mn><mi>s</mi></mrow></mfrac></mrow></msqrt><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mo>&#x0002E;</mo></mrow><annotation encoding="application/x-tex">s=\frac{A}{(\Delta x)^2},\qquad
-          \rho=\exp\left[-2\operatorname{arsinh}\sqrt{\frac{-E}{4s}}\right].</annotation></semantics></math></div>
-          <p>Поправка к двум крайним элементам диагонали равна <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mo>&#x02212;</mo><mi>s</mi><mi>&#x003C1;</mi></mrow><annotation encoding="application/x-tex">-s\rho</annotation></semantics></math>. Считаем отрицательные опорные элементы трёхдиагональной матрицы, находим уровни делением пополам и восстанавливаем функции обратной итерацией. При нормировке учитываем оба хвоста.</p>
-          <p><strong>Барьер.</strong> Делим гладкий профиль на 280 слоёв и берём <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>U</mi></mrow><annotation encoding="application/x-tex">U</annotation></semantics></math> в середине каждого слоя. Для табличного профиля учитываем его узлы. На каждом слое решаем уравнение с постоянным <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>U</mi></mrow><annotation encoding="application/x-tex">U</annotation></semantics></math> и соединяем решения через коэффициенты отражения и прохождения. При <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>E</mi><mo>&#x0003D;</mo><mi>U</mi></mrow><annotation encoding="application/x-tex">E=U</annotation></semantics></math> функция на слое линейная. Для малых вероятностей храним <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>ln</mi><mi>T</mi></mrow><annotation encoding="application/x-tex">\ln T</annotation></semantics></math>.</p>
-          <h3>Результаты и проверка</h3>
-          <p>Ширину меняем от 0,25 до 5 нм, глубину ямы или высоту готового барьера от 0,01 до 5 эВ.</p>
-          <p><img src="figures/schrodinger.png" width="1760" height="528" loading="lazy" decoding="async" alt="Собственные функции и вероятность прохождения для разных профилей" /></p>
-          <p>На рисунке две ямы шириной 2 нм и барьеры шириной 1 нм с максимумом 0,4 эВ. Везде <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>m</mi><mo>&#x0003D;</mo><msub><mi>m</mi><mi>e</mi></msub></mrow><annotation encoding="application/x-tex">m=m_e</annotation></semantics></math>. Для прямоугольной ямы глубиной <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>D</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">D=1</annotation></semantics></math> эВ сравниваем уровни с условием</p>
-          <div class="math-block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>q</mi><mi>a</mi><mo>&#x0002B;</mo><mn>2</mn><mi>arctan</mi><mo stretchy="false">&#x00028;</mo><mi>q</mi><mo>&#x0002F;</mo><mi>&#x003BA;</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0003D;</mo><mi>n</mi><mi>&#x003C0;</mi><mo>&#x0002C;</mo><mspace width="2em" /><mi>q</mi><mo>&#x0003D;</mo><msqrt><mrow><mfrac><mrow><mi>E</mi><mo>&#x0002B;</mo><mi>D</mi></mrow><mrow><mi>A</mi></mrow></mfrac></mrow></msqrt><mo>&#x0002C;</mo><mspace width="1em" /><mi>&#x003BA;</mi><mo>&#x0003D;</mo><msqrt><mrow><mfrac><mrow><mo>&#x02212;</mo><mi>E</mi></mrow><mrow><mi>A</mi></mrow></mfrac></mrow></msqrt><mo>&#x0002E;</mo></mrow><annotation encoding="application/x-tex">qa+2\arctan(q/\kappa)=n\pi,\qquad
-          q=\sqrt{\frac{E+D}{A}},\quad \kappa=\sqrt{\frac{-E}{A}}.</annotation></semantics></math></div>
-          <div class="report-table" role="region" aria-label="Таблица данных" tabindex="0">
-          <table>
-          <thead>
-          <tr>
-            <th style="text-align:right">n</th>
-            <th style="text-align:right">Аналитика, эВ</th>
-            <th style="text-align:right">512 отрезков</th>
-            <th style="text-align:right">1024 отрезка</th>
-          </tr>
-          </thead>
-          <tbody>
-          <tr>
-            <td style="text-align:right">1</td>
-            <td style="text-align:right">−0,934432110</td>
-            <td style="text-align:right">−0,934431199</td>
-            <td style="text-align:right">−0,934431882</td>
-          </tr>
-          <tr>
-            <td style="text-align:right">2</td>
-            <td style="text-align:right">−0,740938776</td>
-            <td style="text-align:right">−0,740937050</td>
-            <td style="text-align:right">−0,740938344</td>
-          </tr>
-          <tr>
-            <td style="text-align:right">3</td>
-            <td style="text-align:right">−0,432529655</td>
-            <td style="text-align:right">−0,432532319</td>
-            <td style="text-align:right">−0,432530321</td>
-          </tr>
-          <tr>
-            <td style="text-align:right">4</td>
-            <td style="text-align:right">−0,061528432</td>
-            <td style="text-align:right">−0,061542336</td>
-            <td style="text-align:right">−0,061531908</td>
-          </tr>
-          </tbody>
-          </table>
-          </div>
-          <p>После удвоения числа отрезков ошибка уменьшилась примерно в 4 раза. Для узкой треугольной ямы с минимумом −80 эВ при <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>0</mn><mrow><mo>&#x0002C;</mo></mrow><mn>5004</mn></mrow><annotation encoding="application/x-tex">x=0{,}5004</annotation></semantics></math> нм и нулевыми краями при <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>x</mi><mo>&#x0003D;</mo><mn>0</mn><mrow><mo>&#x0002C;</mo></mrow><mn>5002</mn></mrow><annotation encoding="application/x-tex">x=0{,}5002</annotation></semantics></math> и <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mn>0</mn><mrow><mo>&#x0002C;</mo></mrow><mn>5006</mn></mrow><annotation encoding="application/x-tex">0{,}5006</annotation></semantics></math> нм мы нашли один уровень <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>E</mi><mo>&#x02248;</mo><mo>&#x02212;</mo><mn>0</mn><mrow><mo>&#x0002C;</mo></mrow><mn>001679732</mn></mrow><annotation encoding="application/x-tex">E\approx-0{,}001679732</annotation></semantics></math> эВ. Метод стрельбы дал разницу меньше <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mn>3</mn><mi>&#x000D7;</mi><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>10</mn></mrow></msup></mrow><annotation encoding="application/x-tex">3\times10^{-10}</annotation></semantics></math> эВ.</p>
-          <p>Для прямоугольного барьера высотой <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>U</mi><mo>&#x0003D;</mo><mn>0</mn><mrow><mo>&#x0002C;</mo></mrow><mn>4</mn></mrow><annotation encoding="application/x-tex">U=0{,}4</annotation></semantics></math> эВ и шириной <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>h</mi><mo>&#x0003D;</mo><mn>1</mn></mrow><annotation encoding="application/x-tex">h=1</annotation></semantics></math> нм использовали формулу</p>
-          <div class="math-block"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mi>T</mi><mo>&#x0003D;</mo><msup><mrow><mo stretchy="true" fence="true" form="prefix">[</mo><mn>1</mn><mo>&#x0002B;</mo><mfrac><mrow><msup><mi>U</mi><mn>2</mn></msup><msup><mi>F</mi><mn>2</mn></msup></mrow><mrow><mn>4</mn><mi>E</mi><mo>&#x0007C;</mo><mi>E</mi><mo>&#x02212;</mo><mi>U</mi><mo>&#x0007C;</mo></mrow></mfrac><mo stretchy="true" fence="true" form="postfix">]</mo></mrow><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msup><mo>&#x0002E;</mo></mrow><annotation encoding="application/x-tex">T=\left[1+\frac{U^2 F^2}{4E\lvert E-U\rvert}\right]^{-1}.</annotation></semantics></math></div>
-          <p>При <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>E</mi><mo>&#x0003C;</mo><mi>U</mi></mrow><annotation encoding="application/x-tex">E&lt;U</annotation></semantics></math> берём <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>F</mi><mo>&#x0003D;</mo><mi>sinh</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><msqrt><mrow><mo stretchy="false">&#x00028;</mo><mi>U</mi><mo>&#x02212;</mo><mi>E</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>A</mi></mrow></msqrt><mo stretchy="false">&#x00029;</mo></mrow><annotation encoding="application/x-tex">F=\sinh(h\sqrt{(U-E)/A})</annotation></semantics></math>, при <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>E</mi><mo>&#x0003E;</mo><mi>U</mi></mrow><annotation encoding="application/x-tex">E&gt;U</annotation></semantics></math> берём <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>F</mi><mo>&#x0003D;</mo><mi>sin</mi><mo stretchy="false">&#x00028;</mo><mi>h</mi><msqrt><mrow><mo stretchy="false">&#x00028;</mo><mi>E</mi><mo>&#x02212;</mo><mi>U</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>A</mi></mrow></msqrt><mo stretchy="false">&#x00029;</mo></mrow><annotation encoding="application/x-tex">F=\sin(h\sqrt{(E-U)/A})</annotation></semantics></math>. В точке <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>E</mi><mo>&#x0003D;</mo><mi>U</mi></mrow><annotation encoding="application/x-tex">E=U</annotation></semantics></math> имеем <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>T</mi><mo>&#x0003D;</mo><mo stretchy="false">[</mo><mn>1</mn><mo>&#x0002B;</mo><mi>U</mi><msup><mi>h</mi><mn>2</mn></msup><mo>&#x0002F;</mo><mo stretchy="false">&#x00028;</mo><mn>4</mn><mi>A</mi><mo stretchy="false">&#x00029;</mo><msup><mo stretchy="false">]</mo><mrow><mo>&#x02212;</mo><mn>1</mn></mrow></msup></mrow><annotation encoding="application/x-tex">T=[1+Uh^2/(4A)]^{-1}</annotation></semantics></math>.</p>
-          <div class="report-table" role="region" aria-label="Таблица данных" tabindex="0">
-          <table>
-          <thead>
-          <tr>
-            <th style="text-align:right">E, эВ</th>
-            <th style="text-align:right">T</th>
-          </tr>
-          </thead>
-          <tbody>
-          <tr>
-            <td style="text-align:right">0,04</td>
-            <td style="text-align:right">0,003082655</td>
-          </tr>
-          <tr>
-            <td style="text-align:right">0,40</td>
-            <td style="text-align:right">0,275886101</td>
-          </tr>
-          <tr>
-            <td style="text-align:right">1,00</td>
-            <td style="text-align:right">0,965167108</td>
-          </tr>
-          </tbody>
-          </table>
-          </div>
-          <p>Разница с формулой и величина <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mo>&#x0007C;</mo><mi>R</mi><mo>&#x0002B;</mo><mi>T</mi><mo>&#x02212;</mo><mn>1</mn><mo>&#x0007C;</mo></mrow><annotation encoding="application/x-tex">\lvert R+T-1\rvert</annotation></semantics></math> меньше <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>12</mn></mrow></msup></mrow><annotation encoding="application/x-tex">10^{-12}</annotation></semantics></math>. Для гладкого профиля на 280 и 560 слоях разница <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>T</mi></mrow><annotation encoding="application/x-tex">T</annotation></semantics></math> меньше <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mn>4</mn><mi>&#x000D7;</mi><msup><mn>10</mn><mrow><mo>&#x02212;</mo><mn>6</mn></mrow></msup></mrow><annotation encoding="application/x-tex">4\times10^{-6}</annotation></semantics></math> в трёх проверенных точках. При 10 и 100 эВ получаем <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>T</mi><mo>&#x02248;</mo><mn>0</mn><mrow><mo>&#x0002C;</mo></mrow><mn>999988679</mn></mrow><annotation encoding="application/x-tex">T\approx0{,}999988679</annotation></semantics></math> и <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mn>0</mn><mrow><mo>&#x0002C;</mo></mrow><mn>999997679</mn></mrow><annotation encoding="application/x-tex">0{,}999997679</annotation></semantics></math>. При <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>E</mi><mo>&#x0003D;</mo><mn>0</mn><mrow><mo>&#x0002C;</mo></mrow><mn>1</mn></mrow><annotation encoding="application/x-tex">E=0{,}1</annotation></semantics></math> эВ с ростом ширины наклон <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>ln</mi><mi>T</mi></mrow><annotation encoding="application/x-tex">\ln T</annotation></semantics></math> близок к <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mo>&#x02212;</mo><mn>2</mn><msqrt><mrow><mo stretchy="false">&#x00028;</mo><mi>U</mi><mo>&#x02212;</mo><mi>E</mi><mo stretchy="false">&#x00029;</mo><mo>&#x0002F;</mo><mi>A</mi></mrow></msqrt><mo>&#x02248;</mo><mo>&#x02212;</mo><mn>5</mn><mrow><mo>&#x0002C;</mo></mrow><mn>6121</mn></mrow><annotation encoding="application/x-tex">-2\sqrt{(U-E)/A}\approx-5{,}6121</annotation></semantics></math> нм⁻¹.</p>
-          <h3>Вывод</h3>
-          <p>Форма ямы влияет на число уровней, их энергии и волновые функции. Частица может пройти через барьер даже при <math xmlns="http://www.w3.org/1998/Math/MathML" display="inline"><semantics><mrow><mi>E</mi><mo>&#x0003C;</mo><mi>U</mi></mrow><annotation encoding="application/x-tex">E&lt;U</annotation></semantics></math>. Для узких профилей мы проверяем результат на более мелкой сетке.</p>
+          <h3>Уравнение и условия на границах</h3>
+          <p>Решаем −Aψ″ + U(x)ψ = Eψ, где A = ℏ²/(2m). Координаты заданы в нм, энергия в эВ. За пределами [0, L] потенциал равен нулю. Формула задаёт U непосредственно; между узлами таблицы используется линейная интерполяция.</p>
+          <h3>Яма: метод стрельбы и Рунге–Кутта</h3>
+          <p>Вводим y = ψ и z = ψ′. Систему y′ = z, z′ = (U − E)y/A интегрируем классическим методом Рунге–Кутты четвёртого порядка (РК4). Для E &lt; 0 обозначаем κ = √(−E/A). Затухание слева задаёт z(0) = κy(0), справа требуется z(L) = −κy(L).</p>
+          <p>Для пробной энергии считаем нули решения и его конечную фазу. По теореме осцилляций это даёт число уровней ниже E. Каждый уровень находим делением пополам между минимумом U и нулём. Положительное масштабирование после каждого шага предотвращает переполнение.</p>
+          <p>Собственную функцию восстанавливаем стрельбой с двух сторон и сшиваем около минимума потенциала. Нормировка включает интеграл внутри ямы и точные экспоненциальные хвосты: [ψ(0)² + ψ(L)²]/(2κ). Для очень близких уровней различимость ограничена машинной точностью.</p>
+          <h3>Барьер: прямое интегрирование РК4</h3>
+          <p>Для E &gt; 0 задаём на правом краю только уходящую волну: ψ(L) = 1, ψ′(L) = ik, k = √(E/A). Интегрируем комплексное решение назад до x = 0. Амплитуды падающей и отражённой волн равны a = [ψ + ψ′/(ik)]/2 и b = [ψ − ψ′/(ik)]/2.</p>
+          <p>Получаем T = 1/|a|² и R = |b/a|². Удалённые при масштабировании амплитуды накапливаем в логарифме, поэтому log₁₀ T остаётся доступным даже при машинном округлении T до нуля. Для тяжёлых частиц и высоких энергий шаг дополнительно уменьшается.</p>
+          <h3>Сетка и проверка</h3>
+          <p>Базовая сетка содержит не менее 512 шагов. Для ямы она сгущается по глубине и массе до 32768 шагов. Все узлы таблицы и вершина готового треугольного профиля являются границами шагов; каждый табличный отрезок содержит хотя бы четыре шага. Если достигнут предел сгущения, приложение показывает предупреждение.</p>
+          <p>Автоматические проверки сравнивают уровни прямоугольной ямы и T прямоугольного барьера с аналитикой, проверяют сходимость, узкую табличную яму, несимметричный профиль и сохранение потока. |R + T − 1| отображается как отдельная численная проверка; при недостаточном шаге РК4 она может возрастать.</p>
+          <p>Запуск проверок из папки проекта: <code>npm test</code>. Подробности алгоритма находятся в REPORT.md. Таблицы и рисунки для нового отдельного отчёта следует получать этим решателем.</p>
         </article>
       </div>
     </div>
